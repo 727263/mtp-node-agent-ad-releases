@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |----|-----|
-| 源码 | https://github.com/727263/mtp-node-agent-ad |
+| 源码 | **私有**（仅维护者可见） |
 | 普通版（无赞助商） | https://github.com/727263/mtp-node-agent-releases |
 | 版本号 | 根目录 `VERSION` |
 | 二进制 | Releases 中的 `mtp-agent-ad-linux-amd64` |
