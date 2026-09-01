@@ -132,14 +132,25 @@ sudo systemctl restart mtp-agent-ad
 
 ## 升级 AD 版本身
 
-在已安装 AD 的节点上：
+在已安装 AD 的节点上（会同时更新二进制与 `/opt/mtp-agent-ad/VERSION`）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/727263/mtp-node-agent-ad-releases/main/install.sh | bash
 sudo systemctl restart mtp-agent-ad
 ```
 
-或在 Bot 节点类型为 **MTP Agent AD** 时点「升级 Agent」（从本仓库拉取）。
+或只换二进制时**务必同步版本文件**：
+
+```bash
+VER=$(curl -fsSL https://raw.githubusercontent.com/727263/mtp-node-agent-ad-releases/main/VERSION)
+curl -fL -o /opt/mtp-agent-ad/bin/mtp-agent-ad \
+  "https://github.com/727263/mtp-node-agent-ad-releases/releases/download/v${VER}/mtp-agent-ad-linux-amd64"
+echo "$VER" > /opt/mtp-agent-ad/VERSION
+chmod +x /opt/mtp-agent-ad/bin/mtp-agent-ad
+systemctl restart mtp-agent-ad
+```
+
+或在 Bot 节点类型为 **MTP Agent AD** 时点「升级 Agent」（从本仓库拉取，v0.1.3+ 起会写 VERSION）。
 
 ---
 
