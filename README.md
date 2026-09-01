@@ -4,7 +4,6 @@
 
 | 项 | 值 |
 |----|-----|
-| 源码 | **私有**（仅维护者可见） |
 | 普通版（无赞助商） | https://github.com/727263/mtp-node-agent-releases |
 | 版本号 | 根目录 `VERSION` |
 | 二进制 | Releases 中的 `mtp-agent-ad-linux-amd64` |
@@ -114,8 +113,6 @@ sudo systemctl restart mtp-agent-ad
 2. 「账号」新建 MTP，复制 **裸密钥**（32 hex）
 3. Telegram [@MTProxybot](https://t.me/MTProxybot)：`/newproxy` → 登记 IP:端口与密钥 → **Set promotion** 获得 **ad_tag**
 4. 在面板「设置」或 Bot 节点填入 ad_tag 并保存
-
-详细说明见源码仓库 README。
 
 ---
 
