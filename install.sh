@@ -440,18 +440,20 @@ systemctl --no-pager --full status "${SERVICE_NAME}" || true
 SHOW_IP="${PUBLIC_IP:-YOUR_IP}"
 echo
 if [[ "${FRESH_INSTALL}" -eq 1 ]]; then
-  echo "==== MTP Node Agent installed ===="
+  echo "==== MTP Agent AD installed ===="
   echo "Panel: http://${SHOW_IP}:${PANEL_PORT}/panel/"
   echo "User: admin"
   echo "Pass: ${PANEL_PASS}"
   echo "API Token: ${API_TOKEN}"
+  echo "Configure sponsor ad_tag in panel Settings or via Bot (mtp-agent-ad node)."
 else
-  echo "==== MTP Node Agent updated ===="
+  echo "==== MTP Agent AD updated ===="
   echo "Panel: http://${SHOW_IP}:${PANEL_PORT}/panel/"
 fi
 echo "Public IP: ${SHOW_IP}"
 echo "Panel allow IP: ${PANEL_ALLOW_IP:-'(unrestricted)'}"
 echo "FakeTLS: ${FAKETLS_DOMAIN}"
+echo "Sponsor ad_tag: ${AD_TAG:-'(not set)'}"
 echo "MTP ports: ${PORT_MIN}-${PORT_MAX}"
 echo "Limits: NOFILE=${AGENT_NOFILE} MEM%=${AGENT_MEM_PERCENT}"
 echo "Config: ${CFG}"
