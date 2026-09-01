@@ -223,6 +223,10 @@ else
   if ! grep -qE '^tolerate_skew_sec:' "$CFG"; then
     echo "tolerate_skew_sec: 30" >>"$CFG"
     info "Added tolerate_skew_sec: 30"
+  elif grep -qE '^tolerate_skew_sec:[[:space:]]*(3|5)[[:space:]]*$' "$CFG"; then
+    sed -i.bak -E 's/^tolerate_skew_sec:[[:space:]]*(3|5)[[:space:]]*$/tolerate_skew_sec: 30/' "$CFG"
+    rm -f "${CFG}.bak"
+    info "Updated tolerate_skew_sec 3/5 → 30"
   fi
   if grep -qE '^concurrency:[[:space:]]*(0|128)[[:space:]]*$' "$CFG"; then
     sed -i.bak -E 's/^concurrency:[[:space:]]*(0|128)[[:space:]]*$/concurrency: 4096/' "$CFG"
