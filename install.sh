@@ -17,8 +17,8 @@
 #   AD_TAG=0123456789abcdef0123456789abcdef
 set -euo pipefail
 umask 077
-RELEASE_VERSION="0.2.0"
-RELEASE_SHA256="4f7b4f282a122b12559e6a3221268ee721dc1f8afca509f5f61a748871225abe"
+RELEASE_VERSION="0.2.1"
+RELEASE_SHA256="be8170ef543222f0c646d06e241bd3bd482da034ae83719395b88f70b2eeb3bf"
 ASSET="mtp-agent-ad-linux-amd64"
 VERIFY_ONLY=0
 if [[ "${1:-}" == "--verify" ]]; then VERIFY_ONLY=1; fi
