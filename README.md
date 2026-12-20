@@ -68,33 +68,9 @@ curl -s http://127.0.0.1:9100/api/health
 
 ---
 
-## 从旧版 MTP Agent 迁移（已有 `/opt/mtp-agent`）
+## 从普通版切换为赞助商版
 
-**Bot 里点「升级 Agent」只会更新普通版**，不会安装 AD。要赞助商必须按下面步骤手动迁移：
-
-```bash
-# 1. 确认当前是谁在占 9100
-systemctl status mtp-agent mtp-agent-ad --no-pager
-ss -lntp | grep 9100
-
-# 2. 停掉旧服务（释放端口）
-sudo systemctl stop mtp-agent
-sudo systemctl disable mtp-agent
-
-# 3. 安装 AD（环境变量按你的节点改）
-curl -fsSL https://raw.githubusercontent.com/727263/mtp-node-agent-ad-releases/main/install.sh | \
-  PUBLIC_IP=你的公网IP \
-  PANEL_ALLOW_IP=Bot服务器IP \
-  bash
-
-# 4. 迁移账号（可选，否则 AD 是空账号）
-sudo cp -a /opt/mtp-agent/data/accounts.json /opt/mtp-agent-ad/data/
-sudo systemctl restart mtp-agent-ad
-```
-
-若需沿用旧 Bot 连接，把旧 `config.yaml` 里的 `api_token` 抄到新配置，或在 Bot 节点里更新 Token。
-
-浏览器请 **强刷**（Ctrl+F5）或无痕窗口打开面板。
+两种程序各自使用独立的服务和数据目录。迁移前先备份配置与账号并停止原服务，避免两个进程共用同一份数据或争用同一端口。多机器人环境需同时迁移配置中的机器人编号、令牌摘要及范围和对应账号文件，并调整新服务的数据目录。只复制账号文件会丢失归属对应关系。
 
 ---
 
@@ -102,8 +78,8 @@ sudo systemctl restart mtp-agent-ad
 
 1. 节点 → 面板类型选 **MTP Agent AD**（不是 MTP Agent）
 2. 面板地址：`http://节点IP:9100`（不要加 `/panel`）
-3. API Token 与 Agent `config.yaml` 中 `api_token` 一致
-4. 保存后 Bot 会同步 **公网 IP**、**赞助商 ad_tag** 到 Agent
+3. 使用该机器人在节点面板获得的访问令牌
+4. 在「机器人管理」分别设置默认赞助商，支持同步的客户端也可下发本机器人的赞助商标识
 
 ---
 
@@ -116,41 +92,59 @@ sudo systemctl restart mtp-agent-ad
 
 ---
 
+安装脚本会校验 Linux AMD64 静态程序的 SHA-256。仅下载并校验、不安装时可执行
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/727263/mtp-node-agent-ad-releases/main/install.sh | bash -s -- --verify
+```
+
+## 多机器人接入
+
+同一节点可以连接多个机器人。每台机器人使用同一节点地址与各自的访问令牌，账号、密钥、配额和连接数按归属隔离。服务器网卡流量和主机信息共用。
+
+1. 新装只生成机器人 1，默认端口为 `20000–30000`。在 `http://节点地址:9100/panel/` 登录，打开「机器人管理」。
+2. 点击「添加机器人」，填写名称、起始和结束端口。新装的第二段建议用 `30001–40000`。端口包含两端，不能与其他机器人或管理端口重叠。
+3. 保存并立即复制访问令牌。进入对应的机器人后台，选择 **MTP Agent AD**，填写相同节点地址和新令牌。重置令牌后旧令牌立即失效。
+4. 机器人主动选择端口时，配置必须与本节点的专属范围一致。使用 socksbot v0.4.49 或更高版本时，可以在已有的 `xui` 下单独指定端口段。可点击「复制单节点配置」输入节点编号，复制生成的条目并合并到已有的 `xui.node_port_ranges` 下。以下示例使用节点 9。
+
+```yaml
+  node_port_ranges:
+    9: [30001, 40000]
+```
+
+如果所有节点都使用同一范围，可以直接使用「复制端口配置」更新已有的 `xui.port_range_start` 和 `xui.port_range_end`。修改配置后重启机器人。按需放行云安全组，管理端口仅对管理员和所有机器人服务器的来源 IP 开放。请通过私网或受保护的 HTTPS 管理节点。
+
+停用接口会保留已售账号和端口段。删除机器人前须先清空其账号。到期、超额和停用的账号仍占用原端口。删除账号后，端口和空缺编号可以复用。面板可按归属筛选全部账号，新建的手工账号仅管理员可见。主机器人保留节点升级及公共设置权限。
+
+### 赞助商配置
+
+在「机器人管理」中独立设置每台机器人的默认赞助商标识。新增机器人留空表示不启用赞助商。账号单独设置的 `adTag` 优先，留空使用所属机器人的默认值。面板「设置」中的赞助商用于主机器人和手工账号。其他机器人只能同步自己的赞助商标识。修改公共 IP 会影响整台节点。
+
+## 升级现有节点
+
+升级前备份 `/opt/mtp-agent-ad/config.yaml`、`data/accounts.json` 和旧程序。按原版本类型升级，服务重启时现有连接需要重连。旧配置中的 `api_token`、`port_min` 和 `port_max` 继续用于机器人 1，无归属字段的旧账号也归机器人 1，原端口、密钥和流量继续保留。
+
+旧节点如果仍用 `20000–50000`，可给第二台机器人分配 `50001–60000`。调整范围不会批量修改已售账号。超出范围的旧账号可按原端口续费，其端口在删除或迁移之前不能分给其他机器人。新增和换端口都需在专属范围内。
+
+升级后请同时保留配置文件和账号文件。旧版不能识别多机器人归属，多机器人投入使用后，请勿直接替换为旧程序。需要回退时先停服，使用同一时间点的备份并核对之后新增的订单。
+
 ## 安装环境变量
 
 | 变量 | 说明 |
 |------|------|
 | `PUBLIC_IP` | 公网 IP（链接与赞助商握手必填） |
-| `AD_TAG` | 全局赞助商 tag（32 hex） |
+| `AD_TAG` | 主机器人默认赞助商标识（32 hex） |
 | `PANEL_ALLOW_IP` | 允许访问面板与 Bot API 的来源 IP（逗号分隔） |
 | `FAKETLS_DOMAIN` | FakeTLS 伪装域名（默认 `storage.googleapis.com`） |
-| `PORT_MIN` / `PORT_MAX` | MTP 端口范围（默认 20000–50000） |
+| `PORT_MIN` / `PORT_MAX` | MTP 端口范围（新装默认 20000–30000） |
 | `SKIP_TZ=1` | 跳过设置 Asia/Shanghai 时区 |
 | `SKIP_FIREWALL=1` | 跳过防火墙规则 |
 
 ---
 
-## 升级 AD 版本身
+## 同版本升级
 
-在已安装 AD 的节点上（会同时更新二进制与 `/opt/mtp-agent-ad/VERSION`）：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/727263/mtp-node-agent-ad-releases/main/install.sh | bash
-sudo systemctl restart mtp-agent-ad
-```
-
-或只换二进制时**务必同步版本文件**：
-
-```bash
-VER=$(curl -fsSL https://raw.githubusercontent.com/727263/mtp-node-agent-ad-releases/main/VERSION)
-curl -fL -o /opt/mtp-agent-ad/bin/mtp-agent-ad \
-  "https://github.com/727263/mtp-node-agent-ad-releases/releases/download/v${VER}/mtp-agent-ad-linux-amd64"
-echo "$VER" > /opt/mtp-agent-ad/VERSION
-chmod +x /opt/mtp-agent-ad/bin/mtp-agent-ad
-systemctl restart mtp-agent-ad
-```
-
-或在 Bot 节点类型为 **MTP Agent AD** 时点「升级 Agent」（从本仓库拉取，v0.1.3+ 起会写 VERSION）。
+使用上方安装命令即可保留配置并重启服务，也可以从主机器人后台选择「升级 Agent」。
 
 ---
 
